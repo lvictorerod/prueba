@@ -1,4 +1,4 @@
-# piloto-mvp
+# prueba
 
 Small repo to test an agent workflow end to end.
 

@@ -37,7 +37,10 @@ State the task size before starting:
   results, review findings and how each was resolved.
 - Put the PR link at the start of your final reply (the user is notified
   through the T3 Code mobile app).
-- Update the project note in `second-brain`.
+- Update `projects/prueba/status.md` in `/home/t3/second-brain`, following
+  that repo's `AGENTS.md`: `git pull --rebase` first, keep the full
+  frontmatter (including `next_step`), then commit and push to its `main`.
+  Delivery is complete when that push succeeds.
 - Never merge into main, deploy or touch secrets.
 
 ## Delegation brief

@@ -1,0 +1,44 @@
+import pathlib, subprocess, sys, tempfile, unittest
+
+SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "notes_status.py"
+
+class NotesStatusTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = pathlib.Path(tmp.name)
+
+    def write(self, name, content):
+        path = self.dir / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content if isinstance(content, bytes) else content.encode())
+
+    def run_cli(self, folder=None):
+        return subprocess.run([sys.executable, str(SCRIPT), str(folder or self.dir)],
+                              capture_output=True, text=True)
+
+    def test_counts_by_status_sorted_and_recursive(self):
+        self.write("a.md", "---\nstatus: proposed\n---\n")
+        self.write("sub/b.md", "---\nstatus: current\n---\n")
+        self.write("c.md", "---\nstatus: \"proposed\"\n---\n")
+        self.write("d.txt", "---\nstatus: proposed\n---\n")
+        r = self.run_cli()
+        self.assertEqual((r.returncode, r.stdout), (0, "current: 1\nproposed: 2\n"))
+
+    def test_missing_status_and_status_in_body_count_as_none(self):
+        self.write("plain.md", "no frontmatter\n")
+        self.write("body.md", "---\ntitle: x\n---\nstatus: approved\n")
+        self.write("latin.md", "caf\xe9\n".encode("latin-1"))
+        self.assertEqual(self.run_cli().stdout, "(none): 3\n")
+
+    def test_empty_folder_prints_nothing(self):
+        r = self.run_cli()
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+    def test_missing_folder_fails(self):
+        r = self.run_cli(self.dir / "nope")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("not a folder", r.stderr)
+
+if __name__ == "__main__":
+    unittest.main()
